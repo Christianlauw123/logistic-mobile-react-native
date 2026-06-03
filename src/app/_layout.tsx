@@ -1,15 +1,45 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import { useColorScheme } from 'react-native';
+import { useAuthStore } from '@/services/auth/auth.service';
+import { Slot, useRouter, useSegments } from 'expo-router';
+import { useEffect } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+export default function RootLayout() {
+  const isAuthChecked = useAuthStore((state) => state.isAuthChecked)
+  const setIsAuthChecked = useAuthStore((state) => state.setIsAuthChecked)
+  
+  const segments = useSegments();
+  const router = useRouter();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+  useEffect(() => {
+    setTimeout(() => {
+      setIsAuthChecked(false);
+    }, 1000);
+  }, []);
+
+  useEffect(() => {
+    if (isAuthChecked === null) return;
+
+    const inAuthGroup = segments[0] === '(auth)';
+
+    if (!isAuthChecked && !inAuthGroup) {
+      router.replace('/(auth)/login');
+    } else if (isAuthChecked && inAuthGroup) {
+      router.replace('/(drawer)');
+    }
+  }, [isAuthChecked, segments]);
+
+  if (isAuthChecked === null) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color="#0000ff" />
+      </View>
+    );
+  }
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <Slot />
+    </GestureHandlerRootView>
   );
 }
